@@ -1,0 +1,16 @@
+server/data/*.sqlite
+server/data/*.sqlite-wal
+server/data/*.sqlite-shm
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.log
+*.tsbuildinfo
+coverage/
+client/coverage/
+server/coverage/
+.vite/
+.cache/
+.DS_Store
