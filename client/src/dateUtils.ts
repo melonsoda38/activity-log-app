@@ -62,6 +62,10 @@ export function addDays(date: Date, days: number): Date {
   return new Date(date.getTime() + days * millisecondsPerDay);
 }
 
+export function shiftDateByDays(date: string, amount: number): string {
+  return formatDate(addDays(parseDate(date), amount));
+}
+
 function startOfWeek(date: Date): Date {
   const day = date.getUTCDay();
   const daysSinceMonday = (day + 6) % 7;

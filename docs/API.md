@@ -31,6 +31,9 @@ APIサーバーは Node.js + Express + TypeScript で実装する。入力値検
 - Tailscale経由で別端末からアクセスする場合は、実際にブラウザで開くURLのOriginを `ALLOWED_ORIGINS` に追加する。
 - 許可されていないOriginからのブラウザリクエストは403を返す。
 - OPTIONS preflight は許可Originの場合204を返す。
+- CORSはブラウザのOrigin制御であり、APIへの直接到達を防ぐ認証機能ではない。到達元の制限はTailscale ACLやfirewallで行う。
+- APIには基本的なレート制限を適用する。標準では1分あたり300リクエストを上限とする。
+- JSON bodyは32KBを上限とする。
 
 APIレスポンスには以下のセキュリティヘッダーを付与する。
 
@@ -42,6 +45,15 @@ APIレスポンスには以下のセキュリティヘッダーを付与する�
 - X-Frame-Options
 
 `X-Powered-By` は無効化する。
+
+CSPは同一Originのビルド済みJS/CSSだけを読み込める方針にする。新しいUIを追加する場合も、インラインscriptやインラインstyleに依存しない。
+
+## 画面配信
+
+本番運用では `pnpm build` 後、Expressサーバーが `client/dist` の静的ファイルを配信する。
+この場合、ブラウザで開く画面と `/api/*` は同じOriginになり、開放するポートはExpressサーバーのポートのみでよい。
+
+`/api/*` 以外のGETリクエストは、React Routerや画面リロードに対応するため `index.html` にフォールバックする。
 
 ## Health API
 
@@ -69,6 +81,11 @@ Query:
 ### POST /api/activities
 
 活動記録を作成する。
+
+文字列長の上限:
+
+- title: 200文字
+- memo: 2000文字
 
 `startMinute` に1440を指定した場合は、内部で1439として保存する。
 
@@ -215,6 +232,8 @@ Wake up または次の Sleep が未入力で区間を計算できない時間�
 活動名候補を取得する。
 
 ### POST /api/activity-suggestions
+
+titleは1文字以上200文字以下とする。
 
 活動名候補を作成または更新する。
 

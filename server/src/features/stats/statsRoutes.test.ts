@@ -118,6 +118,26 @@ describe("Stats API", () => {
     assert.equal(body.activity.categories.every((category) => category.minutes === 0), true);
   });
 
+  it("keeps stats scoped to records that can overlap the requested period", async () => {
+    insertActivity({ date: "2026-05-01", startMinute: 540, endMinute: 600, title: "old", category: "作業" });
+    insertActivity({ date: "2026-06-08", startMinute: 540, endMinute: 600, title: "inside", category: "日常" });
+    insertSleepRecord({ wakeDate: "2026-06-07", bedDate: "2026-06-06", bedtimeMinute: 1380, wakeMinute: 480 });
+    insertSleepRecord({ wakeDate: "2026-06-09", bedDate: "2026-06-08", bedtimeMinute: 1380, wakeMinute: null });
+
+    const response = await fetch(`${context.baseUrl}/api/stats?type=week&date=2026-06-10`);
+    const body = (await response.json()) as StatsResponse;
+
+    assert.equal(response.status, 200);
+    assert.equal(body.activity.recordedMinutes, 60);
+    assert.deepEqual(body.activity.categories, [
+      { category: "作業", minutes: 0, percentage: 0 },
+      { category: "日常", minutes: 60, percentage: 100 },
+      { category: "娯楽", minutes: 0, percentage: 0 },
+      { category: "休憩", minutes: 0, percentage: 0 },
+      { category: "交流", minutes: 0, percentage: 0 }
+    ]);
+  });
+
   it("returns empty activity stats and unrecorded sleep stats when no records exist", async () => {
     const response = await fetch(`${context.baseUrl}/api/stats?type=month&date=2026-06-10`);
     const body = (await response.json()) as StatsResponse;

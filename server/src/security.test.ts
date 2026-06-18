@@ -49,7 +49,20 @@ describe("Security checks", () => {
   it("sets defensive security headers", async () => {
     const response = await fetch(`${context.baseUrl}/api/health`);
 
-    assert.equal(response.headers.get("content-security-policy"), "default-src 'none'; frame-ancestors 'none'");
+    assert.equal(
+      response.headers.get("content-security-policy"),
+      [
+        "default-src 'self'",
+        "script-src 'self'",
+        "style-src 'self'",
+        "img-src 'self' data:",
+        "connect-src 'self'",
+        "base-uri 'none'",
+        "object-src 'none'",
+        "form-action 'none'",
+        "frame-ancestors 'none'"
+      ].join("; ")
+    );
     assert.equal(response.headers.get("cross-origin-resource-policy"), "same-origin");
     assert.equal(response.headers.get("permissions-policy"), "camera=(), microphone=(), geolocation=()");
     assert.equal(response.headers.get("referrer-policy"), "no-referrer");
@@ -157,5 +170,33 @@ describe("Security checks", () => {
     });
 
     assert.equal(response.status, 413);
+  });
+
+  it("rate limits repeated API requests", async () => {
+    await new Promise<void>((resolve, reject) => {
+      context.server.close((error) => {
+        if (error) {
+          reject(error);
+          return;
+        }
+
+        resolve();
+      });
+    });
+
+    const app = createApp(context.db, { rateLimit: { max: 1, windowMs: 60_000 } });
+    const server = await new Promise<Server>((resolve) => {
+      const listeningServer = app.listen(0, () => resolve(listeningServer));
+    });
+    const address = server.address() as AddressInfo;
+
+    context.server = server;
+    context.baseUrl = `http://127.0.0.1:${address.port}`;
+
+    const first = await fetch(`${context.baseUrl}/api/health`);
+    const second = await fetch(`${context.baseUrl}/api/health`);
+
+    assert.equal(first.status, 200);
+    assert.equal(second.status, 429);
   });
 });

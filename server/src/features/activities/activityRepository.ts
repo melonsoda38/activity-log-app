@@ -1,5 +1,6 @@
 import type Database from "better-sqlite3";
 import { ConflictError, NotFoundError } from "../../http/errors.js";
+import { toDateTimeMinutes } from "../../utils/time.js";
 import type { Activity, ActivityInput } from "./activitySchemas.js";
 
 type ActivityRow = {
@@ -54,9 +55,7 @@ export function createActivity(db: Database.Database, input: ActivityInput): Act
       );
 
     if (input.title && input.category) {
-      if (input.title && input.category) {
       upsertActivitySuggestion(db, input.title, input.category, now);
-    }
     }
 
     return getActivityByIdOrThrow(db, Number(result.lastInsertRowid));
@@ -171,11 +170,6 @@ function isCompleteActivityInput(
     Boolean(input.title?.trim()) &&
     Boolean(input.category)
   );
-}
-
-function toDateTimeMinutes(date: string, minute: number): number {
-  const [year, month, day] = date.split("-").map(Number);
-  return Math.floor(Date.UTC(year, month - 1, day) / 60000) + minute;
 }
 
 function upsertActivitySuggestion(

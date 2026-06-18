@@ -30,6 +30,9 @@
 - 外部の有料APIは使わない。
 - pnpm workspace で、ルートから client / server を操作できるようにする。
 - APIにはCORS許可Origin制限と基本的なセキュリティヘッダーを適用する。
+- APIには基本的なレート制限、JSON bodyサイズ制限、入力文字列長制限を適用する。
+- CORSは認証の代替ではないため、Tailscale ACLやfirewallで到達元を制限する。
+- 本番運用では `pnpm build` 後にExpressサーバーからclientのビルド成果物も配信し、画面とAPIを1ポートで提供できるようにする。
 
 ## UI方針
 

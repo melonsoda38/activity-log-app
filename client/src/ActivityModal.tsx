@@ -1,8 +1,8 @@
 import { type FormEvent, type KeyboardEvent, useState } from "react";
 import { createActivity, deleteActivity, updateActivity } from "./api";
-import { Modal, submitFormOnCtrlEnter } from "./Common";
+import { DateInputRow, Modal, submitFormOnCtrlEnter } from "./Common";
 import { fallbackCategories } from "./constants";
-import { addDays, formatDate, parseDate } from "./dateUtils";
+import { shiftDateByDays } from "./dateUtils";
 import { formatClock } from "./format";
 import { normalizeClockInputText, parseActivityStartClockInput, parseOptionalClockInput, parseSleepClockInput } from "./timeInput";
 import type { Activity, ActivityCategory, ActivityInput, ActivitySuggestion } from "./types";
@@ -178,15 +178,9 @@ export function ActivityModal({
       <form className="form-grid" onKeyDown={submitFormOnCtrlEnter} onSubmit={handleSubmit}>
         <label>
           <span>Date *</span>
-          <div className="date-input-row">
+          <DateInputRow disabled={saving} onNext={() => setFormDate(shiftDateByDays(formDate, 1))} onPrevious={() => setFormDate(shiftDateByDays(formDate, -1))}>
             <input aria-label="Date" onChange={(event) => setFormDate(event.target.value)} required type="date" value={formDate} />
-            <button aria-label="Previous date" disabled={saving} onClick={() => setFormDate(shiftInputDate(formDate, -1))} type="button">
-              ←
-            </button>
-            <button aria-label="Next date" disabled={saving} onClick={() => setFormDate(shiftInputDate(formDate, 1))} type="button">
-              →
-            </button>
-          </div>
+          </DateInputRow>
         </label>
         <label className="activity-start-field">
           <span>Start time{activityFieldsAreRequired ? " *" : ""}</span>
@@ -314,10 +308,6 @@ export function ActivityModal({
   );
 }
 
-function shiftInputDate(date: string, amount: number): string {
-  return formatDate(addDays(parseDate(date), amount));
-}
-
 function getActivityTitleCandidates(suggestions: ActivitySuggestion[], value: string): ActivitySuggestion[] {
   const query = value.trim().toLocaleLowerCase();
 
@@ -327,7 +317,6 @@ function getActivityTitleCandidates(suggestions: ActivitySuggestion[], value: st
 
   return suggestions.filter((suggestion) => suggestion.title.toLocaleLowerCase().includes(query));
 }
-
 
 function getActivityDefaults(modal: NonNullable<ActivityModalState>, activities: Activity[], defaultCategory: ActivityCategory) {
   if (modal.mode === "edit") {

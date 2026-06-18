@@ -54,6 +54,34 @@ type ToolbarProps<TMode extends string> = {
   afterDateActions?: ReactNode;
 };
 
+export function DateInputRow({
+  children,
+  disabled = false,
+  nextDisabled = false,
+  previousDisabled = false,
+  onNext,
+  onPrevious
+}: {
+  children: ReactNode;
+  disabled?: boolean;
+  nextDisabled?: boolean;
+  previousDisabled?: boolean;
+  onNext: () => void;
+  onPrevious: () => void;
+}) {
+  return (
+    <div className="date-input-row">
+      {children}
+      <button aria-label="Previous date" disabled={disabled || previousDisabled} onClick={onPrevious} type="button">
+        ←
+      </button>
+      <button aria-label="Next date" disabled={disabled || nextDisabled} onClick={onNext} type="button">
+        →
+      </button>
+    </div>
+  );
+}
+
 export function StatusPanel({ error, loading, onRetry }: { error: string | null; loading: boolean; onRetry: () => void }) {
   if (loading) {
     return <div className="status-panel">Loading</div>;

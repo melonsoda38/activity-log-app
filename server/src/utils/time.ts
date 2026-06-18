@@ -27,3 +27,13 @@ export function formatMinuteToTime(minute: number): string {
 
   return `${hours.toString().padStart(2, "0")}:${minutes.toString().padStart(2, "0")}`;
 }
+
+export function toDateTimeMinutes(date: string, minute: number): number {
+  const parsed = Date.parse(`${date}T00:00:00.000Z`);
+
+  if (Number.isNaN(parsed)) {
+    throw new Error("date must be a valid YYYY-MM-DD value");
+  }
+
+  return Math.floor(parsed / 60000) + minute;
+}

@@ -77,6 +77,32 @@ http://localhost:3000/api/health
 
 Stop the dev servers with `Ctrl + C` in the terminal running `pnpm dev`.
 
+## Production-Style Single-Port Run
+
+Build the frontend and backend:
+
+```sh
+pnpm build
+```
+
+Start the Express server:
+
+```sh
+pnpm start
+```
+
+Open the app from the Express server:
+
+```txt
+http://localhost:3000
+```
+
+In this mode, Express serves both the React app and `/api/*`, so only the server port is needed. The default port is `3000`; override it with `PORT` if needed.
+
+```sh
+PORT=8080 pnpm start
+```
+
 ## Individual Servers
 
 Start only the Vite frontend dev server:
@@ -100,13 +126,13 @@ When accessing the app through Tailscale from another device, allow the browser 
 Example:
 
 ```sh
-ALLOWED_ORIGINS=http://100.x.y.z:5173 pnpm dev
+ALLOWED_ORIGINS=http://100.x.y.z:3000 pnpm start
 ```
 
 Multiple origins can be separated with commas:
 
 ```sh
-ALLOWED_ORIGINS=http://100.x.y.z:5173,http://your-host.tailnet-name.ts.net:5173 pnpm dev
+ALLOWED_ORIGINS=http://100.x.y.z:3000,http://your-host.tailnet-name.ts.net:3000 pnpm start
 ```
 
 Default allowed origins for development are:
@@ -117,6 +143,15 @@ Default allowed origins for development are:
 - `http://127.0.0.1:3000`
 
 The app does not include login. Do not expose it directly to the public internet without adding authentication or another access control layer.
+CORS only restricts browser origins; it does not stop direct API requests from a machine that can reach the server. Limit reachable devices with Tailscale ACLs and/or a host firewall.
+
+The API also applies basic hardening:
+
+- request rate limit: 300 API requests per minute by default
+- JSON body limit: 32 KB
+- activity title limit: 200 characters
+- activity memo limit: 2,000 characters
+- CSP for same-origin built assets; avoid adding inline scripts or inline styles
 
 ## Data Storage
 
@@ -156,6 +191,7 @@ Available scripts:
 | `pnpm dev` | Start client and server together |
 | `pnpm dev:client` | Start the Vite frontend dev server |
 | `pnpm dev:server` | Start the Express API server |
+| `pnpm start` | Start the built Express server and serve the built client |
 | `pnpm typecheck` | Run TypeScript type checks |
 | `pnpm lint` | Run ESLint |
 | `pnpm test` | Run client and server tests |

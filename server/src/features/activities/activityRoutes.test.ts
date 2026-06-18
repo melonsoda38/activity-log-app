@@ -110,6 +110,27 @@ describe("Activities API", () => {
     assert.equal(response.status, 400);
   });
 
+  it("rejects activity text over the configured length limits", async () => {
+    const longTitle = await createActivity({
+      date: "2026-06-10",
+      startMinute: 600,
+      endMinute: 660,
+      title: "a".repeat(201),
+      category: "作業"
+    });
+    const longMemo = await createActivity({
+      date: "2026-06-10",
+      startMinute: 600,
+      endMinute: 660,
+      title: "作業",
+      memo: "a".repeat(2001),
+      category: "作業"
+    });
+
+    assert.equal(longTitle.status, 400);
+    assert.equal(longMemo.status, 400);
+  });
+
   it("rejects overlapping activities and allows adjacent activities", async () => {
     await createActivity({
       date: "2026-06-10",

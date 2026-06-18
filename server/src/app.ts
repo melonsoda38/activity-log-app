@@ -1,6 +1,8 @@
 import type Database from "better-sqlite3";
 import express, { type ErrorRequestHandler } from "express";
+import path from "node:path";
 import { HttpError } from "./http/errors.js";
+import { createApiRateLimiter, type ApiRateLimitOptions } from "./http/rateLimit.js";
 import { corsGuard, securityHeaders } from "./http/security.js";
 import { createActivityRouter } from "./features/activities/activityRoutes.js";
 import { createActivitySuggestionRouter } from "./features/activitySuggestions/activitySuggestionRoutes.js";
@@ -8,13 +10,22 @@ import { createCategoryRouter } from "./features/categories/categoryRoutes.js";
 import { createSleepRecordRouter } from "./features/sleepRecords/sleepRecordRoutes.js";
 import { createStatsRouter } from "./features/stats/statsRoutes.js";
 
-export function createApp(db: Database.Database) {
+type AppOptions = {
+  clientDistDir?: string;
+  rateLimit?: ApiRateLimitOptions | false;
+};
+
+export function createApp(db: Database.Database, options: AppOptions = {}) {
   const app = express();
 
   app.disable("x-powered-by");
   app.use(securityHeaders);
   app.use(corsGuard);
-  app.use(express.json());
+  app.use(express.json({ limit: "32kb" }));
+
+  if (options.rateLimit !== false) {
+    app.use("/api", createApiRateLimiter(options.rateLimit));
+  }
 
   app.get("/api/health", (_req, res) => {
     res.json({
@@ -27,6 +38,16 @@ export function createApp(db: Database.Database) {
   app.use("/api/activity-suggestions", createActivitySuggestionRouter(db));
   app.use("/api/categories", createCategoryRouter());
   app.use("/api/stats", createStatsRouter(db));
+
+  if (options.clientDistDir) {
+    const indexPath = path.join(options.clientDistDir, "index.html");
+
+    app.use(express.static(options.clientDistDir));
+    app.get(/^\/(?!api(?:\/|$)).*/, (_req, res) => {
+      res.sendFile(indexPath);
+    });
+  }
+
   app.use(errorHandler);
 
   return app;

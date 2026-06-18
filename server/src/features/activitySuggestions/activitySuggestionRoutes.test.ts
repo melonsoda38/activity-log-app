@@ -95,6 +95,15 @@ describe("Activity Suggestions API", () => {
     assert.equal(response.status, 400);
   });
 
+  it("rejects suggestions over the configured title length limit", async () => {
+    const response = await upsertSuggestion({
+      title: "a".repeat(201),
+      lastCategory: "作業"
+    });
+
+    assert.equal(response.status, 400);
+  });
+
   it("deletes suggestions", async () => {
     const created = await upsertSuggestion({
       title: "React学習",

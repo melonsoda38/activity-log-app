@@ -1,8 +1,8 @@
 import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { createSleepRecord, deleteSleepRecord, updateSleepRecord } from "./api";
-import { Modal, submitFormOnCtrlEnter } from "./Common";
+import { DateInputRow, Modal, submitFormOnCtrlEnter } from "./Common";
 import { sleepSameDayCutoffMinute } from "./constants";
-import { addDays, formatDate, formatWeekHeaderDate, parseDate } from "./dateUtils";
+import { addDays, formatDate, formatWeekHeaderDate, parseDate, shiftDateByDays } from "./dateUtils";
 import { formatClock, formatMinutes } from "./format";
 import { parseClockInput, parseSleepClockInput } from "./timeInput";
 import type { SleepRecord, SleepRecordInput } from "./types";
@@ -84,7 +84,7 @@ export function SleepTimeModal({
   }
 
   function shiftModalDate(amount: number) {
-    void handleDateChange(formatDate(addDays(parseDate(modal.date), amount)));
+    void handleDateChange(shiftDateByDays(modal.date, amount));
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -180,7 +180,13 @@ export function SleepTimeModal({
       <form className="form-grid" onKeyDown={submitFormOnCtrlEnter} onSubmit={handleSubmit}>
         <label className="full-width">
           <span>Date *</span>
-          <div className="date-input-row">
+          <DateInputRow
+            disabled={saving || loadingDate}
+            nextDisabled={isDateShiftDisabled(modal.date, modal.dateOptions, 1)}
+            onNext={() => shiftModalDate(1)}
+            onPrevious={() => shiftModalDate(-1)}
+            previousDisabled={isDateShiftDisabled(modal.date, modal.dateOptions, -1)}
+          >
             {modal.dateOptions ? (
               <select aria-label="Date" disabled={saving || loadingDate} onChange={(event) => void handleDateChange(event.target.value)} value={modal.date}>
                 {modal.dateOptions.map((date) => (
@@ -192,13 +198,7 @@ export function SleepTimeModal({
             ) : (
               <input aria-label="Date" disabled={saving || loadingDate} onChange={(event) => void handleDateChange(event.target.value)} type="date" value={modal.date} />
             )}
-            <button aria-label="Previous date" disabled={saving || loadingDate || isDateShiftDisabled(modal.date, modal.dateOptions, -1)} onClick={() => shiftModalDate(-1)} type="button">
-              ←
-            </button>
-            <button aria-label="Next date" disabled={saving || loadingDate || isDateShiftDisabled(modal.date, modal.dateOptions, 1)} onClick={() => shiftModalDate(1)} type="button">
-              →
-            </button>
-          </div>
+          </DateInputRow>
         </label>
         <label>
           <span>Wake</span>
@@ -237,7 +237,7 @@ function isDateShiftDisabled(date: string, dateOptions: string[] | null, amount:
     return false;
   }
 
-  return !dateOptions.includes(formatDate(addDays(parseDate(date), amount)));
+  return !dateOptions.includes(shiftDateByDays(date, amount));
 }
 
 function getSleepTimeDefaults(modal: NonNullable<SleepTimeModalState>) {

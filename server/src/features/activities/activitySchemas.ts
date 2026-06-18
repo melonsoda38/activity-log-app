@@ -2,12 +2,15 @@ import { z } from "zod";
 import { ACTIVITY_CATEGORIES } from "../../constants/categories.js";
 import { dateSchema } from "../../http/validation.js";
 
+export const activityTitleMaxLength = 200;
+export const activityMemoMaxLength = 2000;
+
 export const activityInputSchema = z.object({
   date: dateSchema,
   startMinute: z.number().int().min(0).max(1440).transform((minute) => minute === 1440 ? 1439 : minute).optional().nullable(),
   endMinute: z.number().int().min(1).max(2880).optional().nullable(),
-  title: z.string().trim().optional().nullable(),
-  memo: z.string().optional().nullable(),
+  title: z.string().trim().max(activityTitleMaxLength).optional().nullable(),
+  memo: z.string().max(activityMemoMaxLength).optional().nullable(),
   goOutMinute: z.number().int().min(0).max(1439).optional().nullable(),
   getHomeMinute: z.number().int().min(0).max(1439).optional().nullable(),
   category: z.enum(ACTIVITY_CATEGORIES).optional().nullable()

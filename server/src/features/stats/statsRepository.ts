@@ -2,6 +2,7 @@ import type Database from "better-sqlite3";
 import { ACTIVITY_CATEGORIES } from "../../constants/categories.js";
 import { calculateSleepMinutes } from "../../utils/sleep.js";
 import { getPeriod } from "../../utils/period.js";
+import { toDateTimeMinutes } from "../../utils/time.js";
 import type { ActivityStatsCategory, StatsQuery, StatsResponse } from "./statsSchemas.js";
 
 type ActivityRow = {
@@ -18,6 +19,11 @@ type SleepRecordRow = {
   wake_minute: number | null;
 };
 
+type SleepStartRow = {
+  bed_date: string;
+  bedtime_minute: number;
+};
+
 type TimeInterval = {
   start: number;
   end: number;
@@ -27,9 +33,9 @@ export function getStats(db: Database.Database, query: StatsQuery): StatsRespons
   const period = getPeriod(query.type, query.date);
   const periodStart = toDateTimeMinutes(period.startDate, 0);
   const periodEnd = toDateTimeMinutes(period.endDate, 0);
-  const recordableIntervals = getRecordableAwakeIntervals(db, periodStart, periodEnd);
+  const recordableIntervals = getRecordableAwakeIntervals(db, period.startDate, period.endDate, periodStart, periodEnd);
   const recordableMinutes = sumIntervals(recordableIntervals);
-  const minutesByCategory = getActivityMinutesByCategory(db, recordableIntervals);
+  const minutesByCategory = getActivityMinutesByCategory(db, recordableIntervals, period.startDate, period.endDate);
   const recordedMinutes = ACTIVITY_CATEGORIES.reduce(
     (total, category) => total + (minutesByCategory.get(category) ?? 0),
     0
@@ -58,14 +64,18 @@ export function getStats(db: Database.Database, query: StatsQuery): StatsRespons
 
 function getActivityMinutesByCategory(
   db: Database.Database,
-  recordableIntervals: TimeInterval[]
+  recordableIntervals: TimeInterval[],
+  startDate: string,
+  endDate: string
 ): Map<string, number> {
   const rows = db
     .prepare(
       `SELECT date, start_minute, end_minute, category
-       FROM activities`
+       FROM activities
+       WHERE date >= date(?, '-2 days')
+         AND date < ?`
     )
-    .all() as ActivityRow[];
+    .all(startDate, endDate) as ActivityRow[];
   const minutesByCategory = new Map<string, number>();
 
   if (recordableIntervals.length === 0) {
@@ -91,19 +101,35 @@ function getActivityMinutesByCategory(
   return minutesByCategory;
 }
 
-function getRecordableAwakeIntervals(db: Database.Database, periodStart: number, periodEnd: number): TimeInterval[] {
-  const rows = db
+function getRecordableAwakeIntervals(
+  db: Database.Database,
+  startDate: string,
+  endDate: string,
+  periodStart: number,
+  periodEnd: number
+): TimeInterval[] {
+  const wakeRows = db
     .prepare(
       `SELECT wake_date, bed_date, bedtime_minute, wake_minute
-       FROM sleep_records`
+       FROM sleep_records
+       WHERE wake_date < ?
+         AND bed_date >= date(?, '-2 days')`
     )
-    .all() as SleepRecordRow[];
-  const sleepStarts = rows
+    .all(endDate, startDate) as SleepRecordRow[];
+  const sleepStartRows = db
+    .prepare(
+      `SELECT bed_date, bedtime_minute
+       FROM sleep_records
+       WHERE bed_date >= date(?, '-2 days')
+         AND bed_date < date(?, '+2 days')`
+    )
+    .all(startDate, endDate) as SleepStartRow[];
+  const sleepStarts = sleepStartRows
     .map((row) => toDateTimeMinutes(row.bed_date, row.bedtime_minute))
     .sort((a, b) => a - b);
   const intervals: TimeInterval[] = [];
 
-  for (const row of rows) {
+  for (const row of wakeRows) {
     if (row.wake_minute === null) {
       continue;
     }
@@ -154,11 +180,6 @@ function mergeIntervals(intervals: TimeInterval[]): TimeInterval[] {
 
 function sumIntervals(intervals: TimeInterval[]): number {
   return intervals.reduce((total, interval) => total + interval.end - interval.start, 0);
-}
-
-function toDateTimeMinutes(date: string, minute: number): number {
-  const [year, month, day] = date.split("-").map(Number);
-  return Math.floor(Date.UTC(year, month - 1, day) / 60000) + minute;
 }
 
 function getSleepStats(
