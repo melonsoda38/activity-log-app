@@ -88,14 +88,6 @@ export function StatsPage() {
             <strong>{formatPercent(stats.activity.unrecordedPercentageOfWhole)}</strong>
             <small>{formatMinutes(stats.activity.unrecordedMinutes)}</small>
           </section>
-          <section className="panel stat-card">
-            <span>Average sleep</span>
-            <strong>{stats.sleep.averageSleepMinutes === null ? "Not recorded" : formatMinutes(stats.sleep.averageSleepMinutes)}</strong>
-          </section>
-          <section className="panel stat-card">
-            <span>Sleep entries</span>
-            <strong>{stats.sleep.recordedDays} / {stats.sleep.totalDays} days</strong>
-          </section>
         </div>
 
         <div className="stats-grid">
