@@ -6,7 +6,7 @@ import { createApp } from "./app.js";
 import { db, initializeDatabase } from "./db.js";
 
 const envSchema = z.object({
-  PORT: z.coerce.number().int().positive().default(3000)
+  PORT: z.coerce.number().int().positive().default(58234)
 });
 
 const env = envSchema.parse(process.env);

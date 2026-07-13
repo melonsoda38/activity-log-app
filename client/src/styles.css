@@ -1,4 +1,10 @@
 :root {
+  --accent: #a855f7;
+  --accent-hover: #9333ea;
+  --accent-muted: #321f46;
+  --accent-text: #e9d5ff;
+  --accent-contrast: #170f1f;
+
   color: #f1f5f9;
   background: #11100e;
   font-family:
@@ -29,9 +35,9 @@ button:hover {
 }
 
 button.active {
-  border-color: #34d399;
-  background: #34d399;
-  color: #1d1b18;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
 }
 
 .app-shell {
@@ -84,7 +90,7 @@ button.active {
 
 .eyebrow {
   margin: 0 0 4px;
-  color: #34d399;
+  color: var(--accent);
   font-size: 13px;
   font-weight: 800;
 }
@@ -163,9 +169,9 @@ h3 {
 }
 
 .density-toggle.active {
-  border-color: #34d399;
-  background: #18352f;
-  color: #9ff2d4;
+  border-color: var(--accent);
+  background: var(--accent-muted);
+  color: var(--accent-text);
 }
 
 .status-panel {
@@ -220,7 +226,7 @@ h3 {
 }
 
 .panel-heading span {
-  color: #34d399;
+  color: var(--accent);
   font-weight: 800;
 }
 
@@ -269,7 +275,7 @@ h3 {
   align-items: center;
   gap: 12px;
   border: 1px solid #37322d;
-  border-left: 4px solid #34d399;
+  border-left: 4px solid var(--accent);
   border-radius: 8px;
   padding: 12px;
 }
@@ -289,8 +295,8 @@ h3 {
 
 .category-pill {
   border-radius: 999px;
-  background: #18352f;
-  color: #34d399;
+  background: var(--accent-muted);
+  color: var(--accent);
   padding: 5px 10px;
   font-size: 13px;
   font-weight: 800;
@@ -431,15 +437,15 @@ th {
 
 .primary-button,
 .command-row button:first-child {
-  border-color: #34d399;
-  background: #34d399;
-  color: #1d1b18;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
   font-weight: 800;
 }
 
 .primary-button:hover,
 .command-row button:first-child:hover {
-  background: #10b981;
+  background: var(--accent-hover);
 }
 
 .danger-button {
@@ -998,9 +1004,9 @@ button:disabled {
 .calendar-totals span {
   overflow: hidden;
   border-radius: 6px;
-  background: #18352f;
+  background: var(--accent-muted);
   padding: 3px 5px;
-  color: #34d399;
+  color: var(--accent);
   font-size: 11px;
   font-weight: 700;
   text-overflow: ellipsis;
@@ -1048,8 +1054,8 @@ button:disabled {
 }
 
 .day-dot.recorded {
-  background: #34d399;
-  color: #1d1b18;
+  background: var(--accent);
+  color: var(--accent-contrast);
   font-weight: 800;
 }
 

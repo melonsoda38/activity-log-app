@@ -1,10 +1,10 @@
 import type { NextFunction, Request, Response } from "express";
 
 const defaultAllowedOrigins = [
-  "http://localhost:5173",
-  "http://127.0.0.1:5173",
-  "http://localhost:3000",
-  "http://127.0.0.1:3000"
+  "http://localhost:498582",
+  "http://127.0.0.1:49582",
+  "http://localhost:58234",
+  "http://127.0.0.1:58234"
 ];
 
 export function securityHeaders(_req: Request, res: Response, next: NextFunction) {

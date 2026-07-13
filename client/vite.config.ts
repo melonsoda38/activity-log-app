@@ -9,13 +9,20 @@ export default defineConfig({
     setupFiles: "./src/test/setup.ts"
   },
   server: {
-    port: 5173,
+    host: "0.0.0.0",
+    port: 49582,
     strictPort: true,
     proxy: {
       "/api": {
-        target: "http://127.0.0.1:3000",
-        changeOrigin: true
+        target: "http://127.0.0.1:58234",
+        changeOrigin: true,
+        configure(proxy) {
+          proxy.on("proxyReq", (proxyReq) => {
+            proxyReq.setHeader("Origin", "http://127.0.0.1:58234");
+          });
+        }
       }
-    }
-  }
+    },
+    allowedHosts: ['icebox.tail84eaef.ts.net'],
+  },
 });
