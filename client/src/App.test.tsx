@@ -263,6 +263,29 @@ describe("App record timeline", () => {
     expect(screen.getByLabelText("End time")).toHaveValue("08:00");
   });
 
+  test("closes Add Activity and Wake & Sleep modals with Escape", async () => {
+    render(<App />);
+
+    await screen.findByRole("heading", { name: "Records" });
+    fireEvent.click(screen.getByRole("button", { name: "Add Activity" }));
+
+    let dialog = await screen.findByRole("dialog");
+    expect(screen.getByRole("heading", { name: "Add Activity" })).toBeInTheDocument();
+
+    fireEvent.keyDown(dialog, { key: "Escape" });
+
+    expect(screen.queryByRole("heading", { name: "Add Activity" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Wake & Sleep" }));
+
+    dialog = await screen.findByRole("dialog");
+    expect(screen.getByRole("heading", { name: "Wake & Sleep" })).toBeInTheDocument();
+
+    fireEvent.keyDown(dialog, { key: "Escape" });
+
+    expect(screen.queryByRole("heading", { name: "Wake & Sleep" })).not.toBeInTheDocument();
+  });
+
   test("opens record modals with i shortcuts on day and week views", async () => {
     render(<App />);
 
@@ -402,6 +425,83 @@ describe("App record timeline", () => {
     );
   });
 
+  test("shows and dismisses marker delete action and removes a day marker", async () => {
+    const activityWithMarkers: Activity = {
+      ...existingActivity,
+      goOutMinute: 615,
+      getHomeMinute: 1110
+    };
+    api.getActivities
+      .mockResolvedValueOnce([activityWithMarkers])
+      .mockResolvedValueOnce([{ ...activityWithMarkers, goOutMinute: null }]);
+
+    render(<App />);
+
+    await screen.findByRole("heading", { name: "Records" });
+
+    const goOutMarker = await screen.findByRole("button", { name: "go out marker" });
+    fireEvent.click(goOutMarker);
+
+    expect(screen.getByRole("button", { name: "Delete go out marker" })).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    expect(screen.queryByRole("button", { name: "Delete go out marker" })).not.toBeInTheDocument();
+
+    fireEvent.click(goOutMarker);
+
+    expect(screen.getByRole("button", { name: "Delete go out marker" })).toBeInTheDocument();
+
+    fireEvent.click(document.body);
+
+    expect(screen.queryByRole("button", { name: "Delete go out marker" })).not.toBeInTheDocument();
+
+    fireEvent.click(goOutMarker);
+    fireEvent.click(screen.getByRole("button", { name: "Delete go out marker" }));
+
+    await waitFor(() =>
+      expect(api.updateActivity).toHaveBeenCalledWith(1, {
+        date: "2026-06-14",
+        startMinute: 540,
+        endMinute: 600,
+        title: "既存活動",
+        memo: "既存メモ",
+        goOutMinute: null,
+        getHomeMinute: 1110,
+        category: "作業"
+      })
+    );
+    await waitFor(() => expect(screen.queryByRole("button", { name: "go out marker" })).not.toBeInTheDocument());
+    expect(screen.getByRole("button", { name: "get home marker" })).toBeInTheDocument();
+  });
+
+  test("deletes the marker-only activity record from the week marker action", async () => {
+    window.localStorage.setItem("activity-log.record-view", JSON.stringify({ date: "2026-06-14", mode: "week" }));
+    const markerOnlyActivity: Activity = {
+      ...existingActivity,
+      id: 20,
+      date: "2026-06-10",
+      startMinute: null,
+      endMinute: null,
+      title: null,
+      memo: null,
+      goOutMinute: 495,
+      getHomeMinute: null,
+      category: null
+    };
+    api.getActivities.mockResolvedValueOnce([markerOnlyActivity]).mockResolvedValueOnce([]);
+
+    render(<App />);
+
+    await screen.findByRole("heading", { name: "Records" });
+    expect(await screen.findByText("6/10 wed")).toBeInTheDocument();
+
+    fireEvent.click(await screen.findByRole("button", { name: "go out marker" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete go out marker" }));
+
+    await waitFor(() => expect(api.deleteActivity).toHaveBeenCalledWith(20));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "go out marker" })).not.toBeInTheDocument());
+  });
 
   test("saves marker-only input without required activity fields", async () => {
     render(<App />);

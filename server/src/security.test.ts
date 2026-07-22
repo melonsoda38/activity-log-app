@@ -73,11 +73,11 @@ describe("Security checks", () => {
 
   it("allows configured browser origins", async () => {
     const response = await fetch(`${context.baseUrl}/api/health`, {
-      headers: { origin: "http://localhost:5173" }
+      headers: { origin: "http://localhost:49582" }
     });
 
     assert.equal(response.status, 200);
-    assert.equal(response.headers.get("access-control-allow-origin"), "http://localhost:5173");
+    assert.equal(response.headers.get("access-control-allow-origin"), "http://localhost:49582");
     assert.equal(response.headers.get("vary"), "Origin");
   });
 
@@ -107,16 +107,53 @@ describe("Security checks", () => {
     const response = await fetch(`${context.baseUrl}/api/activities`, {
       method: "OPTIONS",
       headers: {
-        origin: "http://localhost:5173",
+        origin: "http://localhost:49582",
         "access-control-request-method": "POST",
         "access-control-request-headers": "content-type"
       }
     });
 
     assert.equal(response.status, 204);
-    assert.equal(response.headers.get("access-control-allow-origin"), "http://localhost:5173");
+    assert.equal(response.headers.get("access-control-allow-origin"), "http://localhost:49582");
     assert.equal(response.headers.get("access-control-allow-methods"), "GET,POST,PUT,DELETE,OPTIONS");
     assert.equal(response.headers.get("access-control-allow-headers"), "Content-Type");
+  });
+
+  it("allows origins configured with ALLOWED_ORIGINS", async () => {
+    const previousAllowedOrigins = process.env.ALLOWED_ORIGINS;
+    process.env.ALLOWED_ORIGINS = "https://allowed.example";
+
+    try {
+      const allowed = await fetch(`${context.baseUrl}/api/health`, {
+        headers: { origin: "https://allowed.example" }
+      });
+      const defaultOrigin = await fetch(`${context.baseUrl}/api/health`, {
+        headers: { origin: "http://localhost:49582" }
+      });
+
+      assert.equal(allowed.status, 200);
+      assert.equal(allowed.headers.get("access-control-allow-origin"), "https://allowed.example");
+      assert.equal(defaultOrigin.status, 403);
+    } finally {
+      if (previousAllowedOrigins === undefined) {
+        delete process.env.ALLOWED_ORIGINS;
+      } else {
+        process.env.ALLOWED_ORIGINS = previousAllowedOrigins;
+      }
+    }
+  });
+
+  it("rejects malformed JSON bodies without running handlers", async () => {
+    const response = await fetch(`${context.baseUrl}/api/activities`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{bad json"
+    });
+
+    assert.equal(response.status, 400);
+
+    const count = context.db.prepare("SELECT COUNT(*) AS count FROM activities").get() as { count: number };
+    assert.equal(count.count, 0);
   });
 
   it("stores SQL-like activity text as data without executing it", async () => {
@@ -140,6 +177,28 @@ describe("Security checks", () => {
 
     const count = context.db.prepare("SELECT COUNT(*) AS count FROM activities").get() as { count: number };
     assert.equal(count.count, 1);
+  });
+
+  it("stores HTML-like activity text as data", async () => {
+    const xssLikeTitle = "<img src=x onerror=alert(1)>";
+    const response = await fetch(`${context.baseUrl}/api/activities`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        date: "2026-06-10",
+        startMinute: 660,
+        endMinute: 720,
+        title: xssLikeTitle,
+        memo: "<script>alert(1)</script>",
+        category: "作業"
+      })
+    });
+
+    assert.equal(response.status, 201);
+
+    const body = (await response.json()) as { title: string; memo: string };
+    assert.equal(body.title, xssLikeTitle);
+    assert.equal(body.memo, "<script>alert(1)</script>");
   });
 
   it("rejects SQL-like date query parameters during validation", async () => {

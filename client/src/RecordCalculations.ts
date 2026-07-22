@@ -6,7 +6,15 @@ export type SleepSegment = { date: string; startMinute: number; endMinute: numbe
 export type TimelineSleepSegment = SleepSegment & { showLabel: boolean };
 export type CompleteActivity = Activity & { startMinute: number; endMinute: number; title: string; category: ActivityCategory };
 export type ActivitySegment = { date: string; startMinute: number; endMinute: number; activity: CompleteActivity };
-export type TimelineMarker = { key: string; date: string; minute: number; label: "Wake up" | "Sleep" | "go out" | "get home"; tone: "sleep" | "activity" };
+export type TimelineMarker = {
+  key: string;
+  date: string;
+  minute: number;
+  label: "Wake up" | "Sleep" | "go out" | "get home";
+  tone: "sleep" | "activity";
+  activity?: Activity;
+  activityMarkerField?: "goOutMinute" | "getHomeMinute";
+};
 export type OverlapWarning = { key: string; date: string; activity: CompleteActivity; startMinute: number; endMinute: number };
 
 export function groupActivitySegmentsByDate(activities: Activity[]): Map<string, ActivitySegment[]> {
@@ -84,11 +92,11 @@ export function getActivityMarkersForDate(activities: Activity[], date: string):
       const markers: TimelineMarker[] = [];
 
       if (activity.goOutMinute !== null) {
-        markers.push({ key: `${activity.id}-go-out`, date, minute: activity.goOutMinute, label: "go out", tone: "activity" });
+        markers.push({ key: `${activity.id}-go-out`, date, minute: activity.goOutMinute, label: "go out", tone: "activity", activity, activityMarkerField: "goOutMinute" });
       }
 
       if (activity.getHomeMinute !== null) {
-        markers.push({ key: `${activity.id}-get-home`, date, minute: activity.getHomeMinute, label: "get home", tone: "activity" });
+        markers.push({ key: `${activity.id}-get-home`, date, minute: activity.getHomeMinute, label: "get home", tone: "activity", activity, activityMarkerField: "getHomeMinute" });
       }
 
       return markers;

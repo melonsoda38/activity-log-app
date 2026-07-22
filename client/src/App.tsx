@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  deleteActivity,
   getActivities,
   getActivitySuggestions,
   getCategories,
   getSleepRecord,
-  getSleepRecords
+  getSleepRecords,
+  updateActivity
 } from "./api";
 import { fallbackCategories, recordModes } from "./constants";
 import { addDays, formatDate, getDateRange, listDates, parseDate, shiftDate, todayString } from "./dateUtils";
 import { StatusPanel, Toolbar } from "./Common";
 import { ActivityModal, type ActivityModalState } from "./ActivityModal";
 import { SleepTimeModal, findPreviousSleep, type SleepTimeModalState } from "./SleepTimeModal";
-import { findSleepActivityOverlaps } from "./RecordCalculations";
+import { findSleepActivityOverlaps, isCompleteActivity, type TimelineMarker } from "./RecordCalculations";
 import { RecordModeView, SleepOverlapWarnings } from "./RecordViews";
 import { StatsPage } from "./StatsPage";
 import { getStoredRecordView, storeRecordView } from "./viewStorage";
@@ -126,6 +128,34 @@ function RecordPage() {
     await loadSleepTimeModal(inputDate, dateOptions);
   }
 
+  async function deleteActivityMarker(marker: TimelineMarker) {
+    if (!marker.activity || !marker.activityMarkerField) {
+      return;
+    }
+
+    const activity = marker.activity;
+    const nextGoOutMinute = marker.activityMarkerField === "goOutMinute" ? null : activity.goOutMinute;
+    const nextGetHomeMinute = marker.activityMarkerField === "getHomeMinute" ? null : activity.getHomeMinute;
+
+    if (!isCompleteActivity(activity) && nextGoOutMinute === null && nextGetHomeMinute === null) {
+      await deleteActivity(activity.id);
+      await load();
+      return;
+    }
+
+    await updateActivity(activity.id, {
+      date: activity.date,
+      startMinute: activity.startMinute,
+      endMinute: activity.endMinute,
+      title: activity.title,
+      memo: activity.memo,
+      goOutMinute: nextGoOutMinute,
+      getHomeMinute: nextGetHomeMinute,
+      category: activity.category
+    });
+    await load();
+  }
+
   async function loadSleepTimeModal(inputDate: string, dateOptions: string[] | null) {
     const nextDate = formatDate(addDays(parseDate(inputDate), 1));
     const futureDate = formatDate(addDays(parseDate(inputDate), 2));
@@ -208,6 +238,7 @@ function RecordPage() {
             setActivityModal({ mode: "create", initialDate, initialStartMinute, initialEndMinute })
           }
           onActivityClick={(activity) => setActivityModal({ mode: "edit", activity })}
+          onActivityMarkerDelete={deleteActivityMarker}
           onDateClick={(nextDate) => {
             setDate(nextDate);
             setMode("day");

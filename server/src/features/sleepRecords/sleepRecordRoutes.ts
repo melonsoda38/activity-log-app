@@ -1,7 +1,6 @@
 import type Database from "better-sqlite3";
 import { Router } from "express";
-import { ZodError } from "zod";
-import { HttpError } from "../../http/errors.js";
+import { toValidationHttpError } from "../../http/zodError.js";
 import { dateSchema, periodQuerySchema } from "../../http/validation.js";
 import { createSleepRecord, deleteSleepRecord, getSleepRecordByWakeDate, listSleepRecords, updateSleepRecord } from "./sleepRecordRepository.js";
 import { sleepRecordInputSchema } from "./sleepRecordSchemas.js";
@@ -14,7 +13,7 @@ export function createSleepRecordRouter(db: Database.Database): Router {
       const query = periodQuerySchema.parse(req.query);
       res.json(listSleepRecords(db, query));
     } catch (error) {
-      next(toHttpError(error));
+      next(toValidationHttpError(error));
     }
   });
 
@@ -23,7 +22,7 @@ export function createSleepRecordRouter(db: Database.Database): Router {
       const wakeDate = dateSchema.parse(req.params.date);
       res.json(getSleepRecordByWakeDate(db, wakeDate));
     } catch (error) {
-      next(toHttpError(error));
+      next(toValidationHttpError(error));
     }
   });
 
@@ -32,7 +31,7 @@ export function createSleepRecordRouter(db: Database.Database): Router {
       const input = sleepRecordInputSchema.parse(req.body);
       res.status(201).json(createSleepRecord(db, input));
     } catch (error) {
-      next(toHttpError(error));
+      next(toValidationHttpError(error));
     }
   });
 
@@ -42,7 +41,7 @@ export function createSleepRecordRouter(db: Database.Database): Router {
       const input = sleepRecordInputSchema.parse(req.body);
       res.json(updateSleepRecord(db, wakeDate, input));
     } catch (error) {
-      next(toHttpError(error));
+      next(toValidationHttpError(error));
     }
   });
 
@@ -52,17 +51,9 @@ export function createSleepRecordRouter(db: Database.Database): Router {
       deleteSleepRecord(db, wakeDate);
       res.status(204).send();
     } catch (error) {
-      next(toHttpError(error));
+      next(toValidationHttpError(error));
     }
   });
 
   return router;
-}
-
-function toHttpError(error: unknown): unknown {
-  if (error instanceof ZodError) {
-    return new HttpError(400, "Validation error", error.flatten());
-  }
-
-  return error;
 }

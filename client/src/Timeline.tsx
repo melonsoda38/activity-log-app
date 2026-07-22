@@ -19,13 +19,15 @@ export function DayTimeline({
   sleepRecords,
   date,
   onBlankTimeClick,
-  onActivityClick
+  onActivityClick,
+  onActivityMarkerDelete
 }: {
   activities: Activity[];
   sleepRecords: SleepRecord[];
   date: string;
   onBlankTimeClick: (date: string, startMinute: number, endMinute: number) => void;
   onActivityClick: (activity: Activity) => void;
+  onActivityMarkerDelete: (marker: TimelineMarker) => Promise<void>;
 }) {
   return (
     <section className="panel activity-panel record-mode-panel">
@@ -38,6 +40,7 @@ export function DayTimeline({
           markers={[...getSleepMarkersForDate(sleepRecords, date), ...getActivityMarkersForDate(activities, date)]}
           sleepSegments={getTimelineSleepSegmentsForDate(sleepRecords, date)}
           onBlankTimeClick={onBlankTimeClick}
+          onActivityMarkerDelete={onActivityMarkerDelete}
         >
           {getActivitySegmentsForDate(activities, date).map((segment) => (
             <ActivityBlock key={`${segment.activity.id}-${segment.date}`} segment={segment} onClick={() => onActivityClick(segment.activity)} />
@@ -53,13 +56,15 @@ export function WeekTimeline({
   sleepRecords,
   range,
   onBlankTimeClick,
-  onActivityClick
+  onActivityClick,
+  onActivityMarkerDelete
 }: {
   activities: Activity[];
   sleepRecords: SleepRecord[];
   range: { from: string; to: string };
   onBlankTimeClick: (date: string, startMinute: number, endMinute: number) => void;
   onActivityClick: (activity: Activity) => void;
+  onActivityMarkerDelete: (marker: TimelineMarker) => Promise<void>;
 }) {
   const dates = listDates(range.from, range.to);
   const segmentsByDate = groupActivitySegmentsByDate(activities);
@@ -86,7 +91,7 @@ export function WeekTimeline({
               <div className="week-day-header">
                 <strong>{formatWeekHeaderDate(item)}</strong>
               </div>
-              <TimelineTrack compact date={item} markers={markers} sleepSegments={sleepSegments} onBlankTimeClick={onBlankTimeClick}>
+              <TimelineTrack compact date={item} markers={markers} sleepSegments={sleepSegments} onBlankTimeClick={onBlankTimeClick} onActivityMarkerDelete={onActivityMarkerDelete}>
                 {daySegments.map((segment) => (
                   <ActivityBlock compact key={`${segment.activity.id}-${segment.date}`} segment={segment} onClick={() => onActivityClick(segment.activity)} />
                 ))}
@@ -105,7 +110,8 @@ function TimelineTrack({
   date,
   markers,
   sleepSegments,
-  onBlankTimeClick
+  onBlankTimeClick,
+  onActivityMarkerDelete
 }: {
   children: ReactNode;
   compact?: boolean;
@@ -113,9 +119,44 @@ function TimelineTrack({
   markers: TimelineMarker[];
   sleepSegments: TimelineSleepSegment[];
   onBlankTimeClick: (date: string, startMinute: number, endMinute: number) => void;
+  onActivityMarkerDelete: (marker: TimelineMarker) => Promise<void>;
 }) {
+  const [selectedMarkerKey, setSelectedMarkerKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (selectedMarkerKey === null) {
+      return;
+    }
+
+    function dismissMarkerAction(event: globalThis.MouseEvent) {
+      if (event.target instanceof Element && event.target.closest(".timeline-marker")) {
+        return;
+      }
+
+      setSelectedMarkerKey(null);
+    }
+
+    function dismissMarkerActionWithEscape(event: globalThis.KeyboardEvent) {
+      if (event.key === "Escape") {
+        setSelectedMarkerKey(null);
+      }
+    }
+
+    document.addEventListener("click", dismissMarkerAction);
+    document.addEventListener("keydown", dismissMarkerActionWithEscape);
+    return () => {
+      document.removeEventListener("click", dismissMarkerAction);
+      document.removeEventListener("keydown", dismissMarkerActionWithEscape);
+    };
+  }, [selectedMarkerKey]);
+
   function handleClick(event: MouseEvent<HTMLDivElement>) {
     if (event.target !== event.currentTarget) {
+      return;
+    }
+
+    if (selectedMarkerKey !== null) {
+      setSelectedMarkerKey(null);
       return;
     }
 
@@ -136,7 +177,18 @@ function TimelineTrack({
         <TimelineSleepFill compact={compact} key={`${segment.record.id}-${segment.date}-${segment.startMinute}`} segment={segment} />
       ))}
       {markers.map((marker) => (
-        <TimelineMarkerLine compact={compact} key={marker.key} marker={marker} overlapped={marker.tone === "activity" && sleepMarkerMinutes.has(marker.minute)} />
+        <TimelineMarkerLine
+          compact={compact}
+          key={marker.key}
+          marker={marker}
+          onDelete={async () => {
+            setSelectedMarkerKey(null);
+            await onActivityMarkerDelete(marker);
+          }}
+          onSelect={() => setSelectedMarkerKey(marker.key)}
+          overlapped={marker.tone === "activity" && sleepMarkerMinutes.has(marker.minute)}
+          selected={selectedMarkerKey === marker.key}
+        />
       ))}
       {children}
     </div>
@@ -170,13 +222,56 @@ function TimelineSleepFill({ compact, segment }: { compact: boolean; segment: Ti
   );
 }
 
-function TimelineMarkerLine({ compact, marker, overlapped }: { compact: boolean; marker: TimelineMarker; overlapped: boolean }) {
+function TimelineMarkerLine({
+  compact,
+  marker,
+  onDelete,
+  onSelect,
+  overlapped,
+  selected
+}: {
+  compact: boolean;
+  marker: TimelineMarker;
+  onDelete: () => Promise<void>;
+  onSelect: () => void;
+  overlapped: boolean;
+  selected: boolean;
+}) {
   const style = { top: `${(marker.minute / 1440) * 100}%` };
   const className = `timeline-marker ${marker.tone}${overlapped ? " overlapped" : ""}${compact ? " compact" : ""}`;
+  const canDelete = marker.tone === "activity" && marker.activityMarkerField !== undefined;
 
   return (
-    <div aria-hidden="true" className={className} style={style}>
-      <span>{marker.label}</span>
+    <div className={className} style={style}>
+      {canDelete ? (
+        <button
+          aria-expanded={selected}
+          aria-label={`${marker.label} marker`}
+          className="timeline-marker-label"
+          onClick={(event) => {
+            event.stopPropagation();
+            onSelect();
+          }}
+          type="button"
+        >
+          {marker.label}
+        </button>
+      ) : (
+        <span>{marker.label}</span>
+      )}
+      {canDelete && selected && (
+        <button
+          aria-label={`Delete ${marker.label} marker`}
+          className="timeline-marker-delete"
+          onClick={(event) => {
+            event.stopPropagation();
+            void onDelete();
+          }}
+          type="button"
+        >
+          ×
+        </button>
+      )}
     </div>
   );
 }

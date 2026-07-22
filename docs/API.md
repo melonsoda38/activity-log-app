@@ -27,7 +27,7 @@ APIサーバーは Node.js + Express + TypeScript で実装する。入力値検
 ブラウザからのAPIアクセスはCORSで許可Originを制限する。
 
 - 許可Originは環境変数 `ALLOWED_ORIGINS` にカンマ区切りで指定する。
-- 未指定時は開発用として `http://localhost:5173`, `http://127.0.0.1:5173`, `http://localhost:3000`, `http://127.0.0.1:3000` を許可する。
+- 未指定時は開発用として `http://localhost:49582`, `http://127.0.0.1:49582`, `http://localhost:58234`, `http://127.0.0.1:58234` を許可する。
 - Tailscale経由で別端末からアクセスする場合は、実際にブラウザで開くURLのOriginを `ALLOWED_ORIGINS` に追加する。
 - 許可されていないOriginからのブラウザリクエストは403を返す。
 - OPTIONS preflight は許可Originの場合204を返す。

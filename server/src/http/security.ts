@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 
 const defaultAllowedOrigins = [
-  "http://localhost:498582",
+  "http://localhost:49582",
   "http://127.0.0.1:49582",
   "http://localhost:58234",
   "http://127.0.0.1:58234"

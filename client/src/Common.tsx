@@ -1,9 +1,24 @@
-import type { KeyboardEvent, ReactNode } from "react";
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 
 export function Modal({ children, title, onClose }: { children: ReactNode; title: string; onClose: () => void }) {
+  const modalRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    modalRef.current?.focus();
+  }, []);
+
+  function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
+    if (event.key !== "Escape" || event.defaultPrevented) {
+      return;
+    }
+
+    event.preventDefault();
+    onClose();
+  }
+
   return (
     <div className="modal-backdrop" role="presentation">
-      <section aria-modal="true" className="modal" role="dialog">
+      <section aria-modal="true" className="modal" onKeyDown={handleKeyDown} ref={modalRef} role="dialog" tabIndex={-1}>
         <header className="modal-header">
           <h2>{title}</h2>
           <button aria-label="Close" onClick={onClose} type="button">

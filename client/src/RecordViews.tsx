@@ -1,6 +1,6 @@
 import { formatClock } from "./format";
 import { MonthCalendar, YearCalendar } from "./CalendarViews";
-import { type OverlapWarning } from "./RecordCalculations";
+import { type OverlapWarning, type TimelineMarker } from "./RecordCalculations";
 import { DayTimeline, WeekTimeline } from "./Timeline";
 import type { Activity, RecordViewMode, SleepRecord } from "./types";
 
@@ -12,6 +12,7 @@ export function RecordModeView({
   range,
   onBlankTimeClick,
   onActivityClick,
+  onActivityMarkerDelete,
   onDateClick,
   onMonthClick
 }: {
@@ -22,11 +23,12 @@ export function RecordModeView({
   range: { from: string; to: string; label: string };
   onBlankTimeClick: (date: string, startMinute: number, endMinute: number) => void;
   onActivityClick: (activity: Activity) => void;
+  onActivityMarkerDelete: (marker: TimelineMarker) => Promise<void>;
   onDateClick: (date: string) => void;
   onMonthClick: (date: string) => void;
 }) {
   if (mode === "week") {
-    return <WeekTimeline activities={activities} sleepRecords={sleepRecords} range={range} onBlankTimeClick={onBlankTimeClick} onActivityClick={onActivityClick} />;
+    return <WeekTimeline activities={activities} sleepRecords={sleepRecords} range={range} onBlankTimeClick={onBlankTimeClick} onActivityClick={onActivityClick} onActivityMarkerDelete={onActivityMarkerDelete} />;
   }
 
   if (mode === "month") {
@@ -37,7 +39,7 @@ export function RecordModeView({
     return <YearCalendar activities={activities} date={date} onDateClick={onDateClick} onMonthClick={onMonthClick} />;
   }
 
-  return <DayTimeline activities={activities} sleepRecords={sleepRecords} date={date} onBlankTimeClick={onBlankTimeClick} onActivityClick={onActivityClick} />;
+  return <DayTimeline activities={activities} sleepRecords={sleepRecords} date={date} onBlankTimeClick={onBlankTimeClick} onActivityClick={onActivityClick} onActivityMarkerDelete={onActivityMarkerDelete} />;
 }
 
 export function SleepOverlapWarnings({ warnings }: { warnings: OverlapWarning[] }) {

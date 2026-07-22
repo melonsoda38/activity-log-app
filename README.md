@@ -31,7 +31,7 @@ The app stores data in a local SQLite database and is intended for personal use.
 ## Requirements
 
 - Ubuntu 24.04 LTS or compatible Linux environment
-- Node.js 24
+- Node.js 22
 - pnpm 9.15.9
 
 Use the repository Node version when using nvm:
@@ -66,13 +66,13 @@ pnpm dev
 Open the app in a browser:
 
 ```txt
-http://localhost:5173
+http://localhost:49582
 ```
 
 Backend health check:
 
 ```txt
-http://localhost:3000/api/health
+http://localhost:58234/api/health
 ```
 
 Stop the dev servers with `Ctrl + C` in the terminal running `pnpm dev`.
@@ -94,10 +94,10 @@ pnpm start
 Open the app from the Express server:
 
 ```txt
-http://localhost:3000
+http://localhost:58234
 ```
 
-In this mode, Express serves both the React app and `/api/*`, so only the server port is needed. The default port is `3000`; override it with `PORT` if needed.
+In this mode, Express serves both the React app and `/api/*`, so only the server port is needed. The default port is `58234`; override it with `PORT` if needed.
 
 ```sh
 PORT=8080 pnpm start
@@ -126,21 +126,21 @@ When accessing the app through Tailscale from another device, allow the browser 
 Example:
 
 ```sh
-ALLOWED_ORIGINS=http://100.x.y.z:3000 pnpm start
+ALLOWED_ORIGINS=http://100.x.y.z:58234 pnpm start
 ```
 
 Multiple origins can be separated with commas:
 
 ```sh
-ALLOWED_ORIGINS=http://100.x.y.z:3000,http://your-host.tailnet-name.ts.net:3000 pnpm start
+ALLOWED_ORIGINS=http://100.x.y.z:58234,http://your-host.tailnet-name.ts.net:58234 pnpm start
 ```
 
 Default allowed origins for development are:
 
-- `http://localhost:5173`
-- `http://127.0.0.1:5173`
-- `http://localhost:3000`
-- `http://127.0.0.1:3000`
+- `http://localhost:49582`
+- `http://127.0.0.1:49582`
+- `http://localhost:58234`
+- `http://127.0.0.1:58234`
 
 The app does not include login. Do not expose it directly to the public internet without adding authentication or another access control layer.
 CORS only restricts browser origins; it does not stop direct API requests from a machine that can reach the server. Limit reachable devices with Tailscale ACLs and/or a host firewall.
