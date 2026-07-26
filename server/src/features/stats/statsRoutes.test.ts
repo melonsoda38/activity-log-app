@@ -73,7 +73,8 @@ describe("Stats API", () => {
       { category: "日常", minutes: 120, percentage: 66.67 },
       { category: "娯楽", minutes: 0, percentage: 0 },
       { category: "休憩", minutes: 0, percentage: 0 },
-      { category: "交流", minutes: 0, percentage: 0 }
+      { category: "交流", minutes: 0, percentage: 0 },
+      { category: "運動", minutes: 0, percentage: 0 }
     ]);
     assert.deepEqual(body.sleep, {
       averageSleepMinutes: 440,
@@ -99,7 +100,8 @@ describe("Stats API", () => {
       { category: "日常", minutes: 60, percentage: 50 },
       { category: "娯楽", minutes: 0, percentage: 0 },
       { category: "休憩", minutes: 0, percentage: 0 },
-      { category: "交流", minutes: 0, percentage: 0 }
+      { category: "交流", minutes: 0, percentage: 0 },
+      { category: "運動", minutes: 0, percentage: 0 }
     ]);
   });
 
@@ -134,7 +136,8 @@ describe("Stats API", () => {
       { category: "日常", minutes: 60, percentage: 100 },
       { category: "娯楽", minutes: 0, percentage: 0 },
       { category: "休憩", minutes: 0, percentage: 0 },
-      { category: "交流", minutes: 0, percentage: 0 }
+      { category: "交流", minutes: 0, percentage: 0 },
+      { category: "運動", minutes: 0, percentage: 0 }
     ]);
   });
 

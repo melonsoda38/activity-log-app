@@ -29,7 +29,7 @@ vi.mock("./dateUtils", async (importOriginal) => {
   };
 });
 
-const categories: ActivityCategory[] = ["作業", "日常", "娯楽", "休憩", "交流"];
+const categories: ActivityCategory[] = ["作業", "日常", "娯楽", "休憩", "交流", "運動"];
 const suggestions: ActivitySuggestion[] = [
   {
     id: 1,
@@ -620,8 +620,8 @@ describe("App record timeline", () => {
 
     fireEvent.keyDown(categorySelect, { key: "ArrowUp" });
 
-    expect(categorySelect).toHaveValue("交流");
-    expect(within(screen.getByRole("listbox", { name: "" })).getByRole("option", { name: "交流" })).toHaveClass("active");
+    expect(categorySelect).toHaveValue("運動");
+    expect(within(screen.getByRole("listbox", { name: "" })).getByRole("option", { name: "運動" })).toHaveClass("active");
 
     fireEvent.keyDown(categorySelect, { key: "ArrowDown" });
 

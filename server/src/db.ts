@@ -33,7 +33,7 @@ export function initializeDatabase(db: Database.Database) {
       CHECK (start_minute IS NULL OR end_minute IS NULL OR start_minute < end_minute),
       CHECK (go_out_minute IS NULL OR (go_out_minute >= 0 AND go_out_minute <= 1439)),
       CHECK (get_home_minute IS NULL OR (get_home_minute >= 0 AND get_home_minute <= 1439)),
-      CHECK (category IS NULL OR category IN ('作業', '日常', '娯楽', '休憩', '交流'))
+      CHECK (category IS NULL OR category IN ('作業', '日常', '娯楽', '休憩', '交流', '運動'))
     );
 
     CREATE TABLE IF NOT EXISTS activity_suggestions (
@@ -43,7 +43,7 @@ export function initializeDatabase(db: Database.Database) {
       usage_count INTEGER NOT NULL DEFAULT 1,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL,
-      CHECK (last_category IS NULL OR last_category IN ('作業', '日常', '娯楽', '休憩', '交流'))
+      CHECK (last_category IS NULL OR last_category IN ('作業', '日常', '娯楽', '休憩', '交流', '運動'))
     );
 
     CREATE TABLE IF NOT EXISTS sleep_records (
@@ -74,6 +74,7 @@ export function initializeDatabase(db: Database.Database) {
   `);
 
   migrateActivities(db);
+  migrateActivitySuggestions(db);
   migrateSleepRecords(db);
 }
 
@@ -84,6 +85,7 @@ function migrateActivities(db: Database.Database) {
     .get() as { sql: string } | undefined;
   const endMinuteMaxIsLegacy = activitiesSql?.sql.includes("end_minute <= 1440") ?? false;
   const activityFieldsAreRequired = activitiesSql?.sql.includes("start_minute INTEGER NOT NULL") ?? false;
+  const categoryAllowsExercise = activitiesSql?.sql.includes("'運動'") ?? false;
   const columns = db.prepare("PRAGMA table_info(activities)").all() as Array<{ name: string }>;
   const hasGoOutMinute = columns.some((column) => column.name === "go_out_minute");
   const hasGetHomeMinute = columns.some((column) => column.name === "get_home_minute");
@@ -96,7 +98,7 @@ function migrateActivities(db: Database.Database) {
     db.exec("ALTER TABLE activities ADD COLUMN get_home_minute INTEGER");
   }
 
-  if (!endMinuteMaxIsLegacy && !activityFieldsAreRequired) {
+  if (!endMinuteMaxIsLegacy && !activityFieldsAreRequired && categoryAllowsExercise) {
     return;
   }
 
@@ -118,7 +120,7 @@ function migrateActivities(db: Database.Database) {
       CHECK (start_minute IS NULL OR end_minute IS NULL OR start_minute < end_minute),
       CHECK (go_out_minute IS NULL OR (go_out_minute >= 0 AND go_out_minute <= 1439)),
       CHECK (get_home_minute IS NULL OR (get_home_minute >= 0 AND get_home_minute <= 1439)),
-      CHECK (category IS NULL OR category IN ('作業', '日常', '娯楽', '休憩', '交流'))
+      CHECK (category IS NULL OR category IN ('作業', '日常', '娯楽', '休憩', '交流', '運動'))
     );
 
     INSERT INTO activities_new (id, date, start_minute, end_minute, title, memo, go_out_minute, get_home_minute, category, created_at, updated_at)
@@ -133,6 +135,38 @@ function migrateActivities(db: Database.Database) {
 
     CREATE INDEX IF NOT EXISTS idx_activities_date_time
     ON activities(date, start_minute, end_minute);
+  `);
+}
+
+function migrateActivitySuggestions(db: Database.Database) {
+  const suggestionsSql = db
+    .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'activity_suggestions'")
+    .get() as { sql: string } | undefined;
+
+  if (suggestionsSql?.sql.includes("'運動'")) {
+    return;
+  }
+
+  db.exec(`
+    CREATE TABLE activity_suggestions_new (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL UNIQUE,
+      last_category TEXT,
+      usage_count INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      CHECK (last_category IS NULL OR last_category IN ('作業', '日常', '娯楽', '休憩', '交流', '運動'))
+    );
+
+    INSERT INTO activity_suggestions_new (id, title, last_category, usage_count, created_at, updated_at)
+    SELECT id, title, last_category, usage_count, created_at, updated_at
+    FROM activity_suggestions;
+
+    DROP TABLE activity_suggestions;
+    ALTER TABLE activity_suggestions_new RENAME TO activity_suggestions;
+
+    CREATE INDEX IF NOT EXISTS idx_activity_suggestions_title
+    ON activity_suggestions(title);
   `);
 }
 
