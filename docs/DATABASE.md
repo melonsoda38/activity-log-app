@@ -62,7 +62,7 @@ SQLiteファイルはGit管理しない。
       CHECK (start_minute IS NULL OR end_minute IS NULL OR start_minute < end_minute),
       CHECK (go_out_minute IS NULL OR (go_out_minute >= 0 AND go_out_minute <= 1439)),
       CHECK (get_home_minute IS NULL OR (get_home_minute >= 0 AND get_home_minute <= 1439)),
-      CHECK (category IS NULL OR category IN ('作業', '日常', '娯楽', '休憩', '交流', '運動'))
+      CHECK (category IS NULL OR category IN ('作業', '日常', '娯楽', '交流', '運動'))
     );
 
 ## activity_suggestions
@@ -92,7 +92,7 @@ SQLiteファイルはGit管理しない。
       usage_count INTEGER NOT NULL DEFAULT 1,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL,
-      CHECK (last_category IS NULL OR last_category IN ('作業', '日常', '娯楽', '休憩', '交流', '運動'))
+      CHECK (last_category IS NULL OR last_category IN ('作業', '日常', '娯楽', '交流', '運動'))
     );
 
 ## sleep_records

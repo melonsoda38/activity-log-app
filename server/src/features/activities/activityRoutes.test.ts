@@ -282,7 +282,7 @@ describe("Activities API", () => {
       startMinute: 600,
       endMinute: 660,
       title: "削除対象",
-      category: "休憩"
+      category: "娯楽"
     });
 
     const response = await fetch(`${context.baseUrl}/api/activities/${created.body.id}`, {

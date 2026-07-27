@@ -29,7 +29,7 @@ vi.mock("./dateUtils", async (importOriginal) => {
   };
 });
 
-const categories: ActivityCategory[] = ["作業", "日常", "娯楽", "休憩", "交流", "運動"];
+const categories: ActivityCategory[] = ["作業", "日常", "娯楽", "交流", "運動"];
 const suggestions: ActivitySuggestion[] = [
   {
     id: 1,
@@ -576,7 +576,7 @@ describe("App record timeline", () => {
 
   test("deduplicates category suggestions from the API", async () => {
     mockDefaultApi([], sleepRecords);
-    api.getCategories.mockResolvedValue(["作業", "日常", "娯楽", "休憩", "交流", "交流"]);
+    api.getCategories.mockResolvedValue(["作業", "日常", "娯楽", "交流", "交流", "運動"]);
 
     render(<App />);
 

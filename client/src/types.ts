@@ -1,4 +1,4 @@
-export type ActivityCategory = "作業" | "日常" | "娯楽" | "休憩" | "交流" | "運動";
+export type ActivityCategory = "作業" | "日常" | "娯楽" | "交流" | "運動";
 export type PeriodType = "week" | "month" | "year";
 export type RecordViewMode = "day" | "week" | "month" | "year";
 
